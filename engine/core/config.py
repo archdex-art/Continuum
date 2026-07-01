@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     debug: bool = True
 
     # Qdrant Database
-    qdrant_url: str = os.getenv("QDRANT_URL", "localhost")
+    qdrant_url: str = os.getenv("QDRANT_URL", "http://localhost:6333")
     qdrant_api_key: str = os.getenv("QDRANT_API_KEY", "")
     qdrant_collection_name: str = "continuum_repository_chunks"
 
@@ -69,5 +69,6 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        extra = "ignore"
 
 settings = Settings()

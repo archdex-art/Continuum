@@ -51,8 +51,9 @@ export async function GET(
       frameworks: repository.frameworks.map((f) => f.name),
       dependencyCount: repository.dependencies.length,
     });
-  } catch (error: any) {
-    console.error('Status check error:', error);
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    console.error('Status check error:', err);
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

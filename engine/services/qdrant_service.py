@@ -8,7 +8,8 @@ class QdrantService:
     def __init__(self):
         self.client = QdrantClient(
             url=settings.qdrant_url,
-            api_key=settings.qdrant_api_key,
+            api_key=settings.qdrant_api_key or None,
+            https=settings.qdrant_url.startswith("https://"),
             timeout=60,
         )
         self.collection_name = settings.qdrant_collection_name

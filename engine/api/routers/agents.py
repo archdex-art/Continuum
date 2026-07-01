@@ -14,7 +14,7 @@ GET  /agents/              — list available agents
 GET  /agents/metrics       — runtime observability metrics
 """
 import logging
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 
@@ -22,9 +22,10 @@ from orchestrator.orchestrator import orchestrator
 from orchestrator.action_engine import action_engine
 from agents.docs_agent.docs_agent import docs_agent
 from metrics import metrics
+from api.auth import require_service_token
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/agents", tags=["Agents"])
+router = APIRouter(prefix="/agents", tags=["Agents"], dependencies=[Depends(require_service_token)])
 
 
 # ── Request models ─────────────────────────────────────────────────────────────

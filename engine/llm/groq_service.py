@@ -9,7 +9,24 @@ from core.config import settings
 
 logger = logging.getLogger(__name__)
 
-_client = genai.Client(api_key=settings.gemini_api_key)
+_client: genai.Client | None = None
+
+
+def _get_client() -> genai.Client:
+    """Lazily construct the Gemini client on first use.
+
+    Constructing eagerly at import time crashes the whole engine process if
+    GEMINI_API_KEY is unset — every other endpoint (health, sandbox, repo
+    scan) should still work without an LLM key configured.
+    """
+    global _client
+    if _client is None:
+        if not settings.gemini_api_key:
+            raise RuntimeError(
+                "GEMINI_API_KEY is not set. Chat and agent analysis require it."
+            )
+        _client = genai.Client(api_key=settings.gemini_api_key)
+    return _client
 
 
 class GroqService:
@@ -50,7 +67,7 @@ class GroqService:
             # ```json wrappers or prose.
             if json_mode:
                 config.response_mime_type = "application/json"
-            response = _client.models.generate_content(
+            response = _get_client().models.generate_content(
                 model=self.model,
                 contents=user_prompt,
                 config=config,

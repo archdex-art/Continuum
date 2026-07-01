@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { prisma } from '@/lib/prisma';
+import { engineFetch, EngineError } from '@/server/lib/engineClient';
 
 export async function DELETE(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -25,28 +26,25 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ id: s
       return NextResponse.json({ message: 'Unauthorized' }, { status: 403 });
     }
 
-    // Prisma relations (imports, frameworks, dependencies) should be configured to cascade on delete.
-    // If not, we might need to manually delete them. Let's assume Prisma handles cascades or we delete them.
     await prisma.repositoryImport.deleteMany({ where: { repositoryId } });
     await prisma.repositoryFramework.deleteMany({ where: { repositoryId } });
     await prisma.repositoryDependency.deleteMany({ where: { repositoryId } });
     await prisma.repository.delete({ where: { id: repositoryId } });
 
-    // Tell the Python FastAPI Engine to cleanup Qdrant vectors and local workspace files
+    // Best-effort: tell the engine to clean up Qdrant vectors and workspace files.
     try {
-      await fetch(`http://localhost:8000/repositories/${repositoryId}`, {
-        method: 'DELETE',
-      });
+      await engineFetch(`/repositories/${repositoryId}`, { method: 'DELETE' });
     } catch (e) {
-      console.error("Failed to delete repository from engine:", e);
+      console.error(
+        'Failed to delete repository from engine:',
+        e instanceof EngineError ? e.message : e
+      );
     }
 
     return NextResponse.json({ message: 'Deleted' }, { status: 200 });
-  } catch (error: any) {
-    console.error('Delete repository error:', error);
-    return NextResponse.json(
-      { message: error.message || 'Internal server error' },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    console.error('Delete repository error:', err);
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

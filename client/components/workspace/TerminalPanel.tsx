@@ -91,8 +91,9 @@ export default function TerminalPanel({ repoId }: { repoId: string }) {
     }
 
     if (sandboxStatus === 'ready' && !wsRef.current) {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//localhost:8000/ws/sandbox/${repoId}/terminal`);
+      const engineHost = (process.env.NEXT_PUBLIC_ENGINE_URL ?? '').replace(/^https?:\/\//, '');
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${wsProtocol}//${engineHost}/ws/sandbox/${repoId}/terminal`);
       wsRef.current = ws;
 
       ws.onopen = () => {

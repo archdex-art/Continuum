@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { engineFetch, EngineError } from '@/server/lib/engineClient';
 
 export class RepositoryService {
   static async importRepository(
@@ -43,20 +44,17 @@ export class RepositoryService {
     });
 
     try {
-      await fetch('http://localhost:8000/repositories/scan', {
+      await engineFetch('/repositories/scan', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+        body: {
           githubUrl: repository.url,
           repoId: repository.id,
-          workspaceId: workspaceId
-        }),
+          workspaceId,
+        },
       });
     } catch (e) {
-      console.error("Failed to trigger engine scan:", e);
-      // We could update the importJob status to failed here if it's completely unreachable
+      console.error('Failed to trigger engine scan:', e instanceof EngineError ? e.message : e);
+      // Import job remains pending; the worker or a retry will advance the status.
     }
 
     return { repository, importJobId: importJob.id };

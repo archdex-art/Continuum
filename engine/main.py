@@ -1,3 +1,4 @@
+import os
 # pyrefly: ignore [missing-import]
 import uvicorn
 # pyrefly: ignore [missing-import]
@@ -19,10 +20,17 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    # Restrict allowed origins. Set CORS_ALLOWED_ORIGINS in the environment as a
+    # comma-separated list, e.g. "http://localhost:3000,https://app.example.com".
+    # Falls back to localhost:3000 only — never a wildcard in any environment.
+    allow_origins=[
+        o.strip()
+        for o in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:3000").split(",")
+        if o.strip()
+    ],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 

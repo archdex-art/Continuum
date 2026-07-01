@@ -40,7 +40,7 @@ export function ImportModal({ isOpen, onClose }: { isOpen: boolean; onClose: () 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           workspaceId: workspace.id,
-          repository: repo,
+          githubId: repo.githubId,
         }),
       });
 

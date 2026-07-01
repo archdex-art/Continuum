@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { prisma } from '@/lib/prisma';
+import { engineFetch, EngineError } from '@/server/lib/engineClient';
 
 export async function GET(
   _req: Request,
@@ -43,9 +44,10 @@ export async function GET(
       status: latestImport?.status ?? 'pending',
       agentResults: latestImport?.agentResults ?? null,
     });
-  } catch (error: any) {
-    console.error('Analysis fetch error:', error);
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    console.error('Analysis fetch error:', err);
+    return NextResponse.json({ message }, { status: 500 });
   }
 }
 
@@ -74,17 +76,16 @@ export async function POST(
       return NextResponse.json({ message: 'Unauthorized' }, { status: 403 });
     }
 
-    // Call engine to trigger re-analysis in background
-    await fetch(`http://localhost:8000/repositories/${repository.id}/reanalyze`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
+    await engineFetch(`/repositories/${repository.id}/reanalyze`, { method: 'POST' });
 
     return NextResponse.json({ message: 'Re-analysis started' }, { status: 202 });
-  } catch (error: any) {
-    console.error('Re-analysis trigger error:', error);
-    return NextResponse.json({ message: error.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Internal server error';
+    console.error('Re-analysis trigger error:', err);
+    // If the engine call fails, surface a 502 rather than 500 so callers can distinguish.
+    if (err instanceof EngineError) {
+      return NextResponse.json({ message }, { status: 502 });
+    }
+    return NextResponse.json({ message }, { status: 500 });
   }
 }

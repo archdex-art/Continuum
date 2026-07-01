@@ -4,7 +4,8 @@ import { useState, useRef, useEffect, KeyboardEvent } from 'react';
 import { ArrowRight, Bug, Code, FileCode, Search, Sparkles, Wand2, ChevronDown, AlertCircle } from 'lucide-react';
 import { StatusBadge } from '@/components/console/Premium';
 
-const ENGINE_URL = process.env.NEXT_PUBLIC_ENGINE_URL || 'http://localhost:8000';
+// Chat is proxied through /api/chat so the browser never needs the engine's
+// service token; the Next.js server attaches it and verifies repo ownership.
 
 interface Repo {
   id: string;
@@ -55,7 +56,7 @@ export function ChatClient({ repos }: { repos: Repo[] }) {
     setIsThinking(true);
 
     try {
-      const res = await fetch(`${ENGINE_URL}/chat`, {
+      const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ repoId: selectedRepoId, question: q }),
@@ -63,7 +64,7 @@ export function ChatClient({ repos }: { repos: Repo[] }) {
 
       if (!res.ok) {
         const detail = await res.json().catch(() => null);
-        throw new Error(detail?.detail ?? `Engine returned ${res.status}`);
+        throw new Error(detail?.message ?? `Server returned ${res.status}`);
       }
 
       const data = await res.json();
@@ -76,16 +77,17 @@ export function ChatClient({ repos }: { repos: Repo[] }) {
           sources: Array.isArray(data.sources) ? data.sources : [],
         },
       ]);
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : 'unknown error';
       setMessages((prev) => [
         ...prev,
         {
           id: `${Date.now()}-e`,
           role: 'ai',
           content:
-            err?.message === 'Failed to fetch'
-              ? 'Could not reach the Continuum engine. Is it running on ' + ENGINE_URL + '?'
-              : `Error: ${err?.message ?? 'unknown error'}`,
+            errMsg === 'Failed to fetch'
+              ? 'Could not reach the server. Please try again.'
+              : `Error: ${errMsg}`,
           error: true,
         },
       ]);

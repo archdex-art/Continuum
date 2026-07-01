@@ -1,14 +1,29 @@
 # pyrefly: ignore [missing-import]
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from core.models import ChatRequest, ChatResponse, SearchRequest, SearchResult
 from services.qdrant_service import qdrant_service
 from services.embedding_service import embedding_service
 from google import genai
 from google.genai import types
 from core.config import settings
+from api.auth import require_service_token
 
-router = APIRouter()
-_gemini_client = genai.Client(api_key=settings.gemini_api_key)
+router = APIRouter(dependencies=[Depends(require_service_token)])
+_gemini_client: genai.Client | None = None
+
+
+def _get_gemini_client() -> genai.Client:
+    """Lazily construct the Gemini client so the engine can boot — and every
+    other endpoint keep working — without GEMINI_API_KEY configured."""
+    global _gemini_client
+    if _gemini_client is None:
+        if not settings.gemini_api_key:
+            raise HTTPException(
+                status_code=503,
+                detail="GEMINI_API_KEY is not configured. Chat is unavailable.",
+            )
+        _gemini_client = genai.Client(api_key=settings.gemini_api_key)
+    return _gemini_client
 
 @router.post("/search")
 async def search(request: SearchRequest):
@@ -56,7 +71,7 @@ async def chat(request: ChatRequest):
     user_prompt = f"Context:\n{context_str}\n\nQuestion: {request.question}"
     
     # 4. LLM Generation using Gemini (capped at the Q&A token budget)
-    response = _gemini_client.models.generate_content(
+    response = _get_gemini_client().models.generate_content(
         model=settings.chat_model,
         contents=user_prompt,
         config=types.GenerateContentConfig(

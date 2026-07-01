@@ -106,7 +106,7 @@ export default function Workspace() {
     sandboxStatus, setSandboxStatus, activeFileId, openFiles,
   } = useWorkspaceStore();
 
-function buildFileTree(files: any[]): FileNode[] {
+function buildFileTree(files: { filePath: string; content?: string }[]): FileNode[] {
   const root: FileNode[] = [];
   const dirMap = new Map<string, FileNode>();
 
@@ -160,48 +160,41 @@ function buildFileTree(files: any[]): FileNode[] {
 }
 
   useEffect(() => {
-    if (repoId) {
-      setRepositoryId(repoId);
-      
-      // Fetch files
-      const fetchFiles = async () => {
-        try {
-          const res = await fetch(`http://localhost:8000/repositories/${repoId}/files`);
-          if (res.ok) {
-            const data = await res.json();
-            const tree = buildFileTree(data.files || []);
-            setFileTree(tree);
-          }
-        } catch (error) {
-          console.error("Failed to fetch repository files:", error);
-        }
-      };
-      
-      fetchFiles();
+    if (!repoId) return;
 
-      const initSandbox = async () => {
-        try {
-          setSandboxStatus('creating');
-          const res = await fetch(`http://localhost:8000/sandbox/create`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ repo_id: repoId })
-          });
-          
-          if (res.ok) {
-            setSandboxStatus('ready');
-          } else {
-            const detail = await res.json().catch(() => null);
-            setSandboxStatus('failed', detail?.detail ?? 'Sandbox creation failed');
-          }
-        } catch (error) {
-          console.error("Failed to init sandbox:", error);
-          setSandboxStatus('failed', 'Could not reach the engine');
-        }
-      };
+    setRepositoryId(repoId);
 
-      initSandbox();
-    }
+    const fetchFiles = async () => {
+      try {
+        const res = await fetch(`/api/repositories/${repoId}/files`);
+        if (res.ok) {
+          const data = (await res.json()) as { files?: { filePath: string; content?: string }[] };
+          setFileTree(buildFileTree(data.files ?? []));
+        }
+      } catch (error) {
+        console.error('Failed to fetch repository files:', error);
+      }
+    };
+
+    fetchFiles();
+
+    const initSandbox = async () => {
+      try {
+        setSandboxStatus('creating');
+        const res = await fetch(`/api/sandbox/${repoId}`, { method: 'POST' });
+        if (res.ok) {
+          setSandboxStatus('ready');
+        } else {
+          const detail = await res.json().catch(() => null) as { message?: string } | null;
+          setSandboxStatus('failed', detail?.message ?? 'Sandbox creation failed');
+        }
+      } catch (error) {
+        console.error('Failed to init sandbox:', error);
+        setSandboxStatus('failed', 'Could not reach the engine');
+      }
+    };
+
+    initSandbox();
   }, [repoId, setRepositoryId, setFileTree, setSandboxStatus]);
 
   const handleActivityClick = (tab: ActivityTab) => {

@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from workspaces.sandbox_manager import sandbox_manager
 from services.ingestion_service import ingestion_service
 from services.database_service import database_service
+from api.auth import require_service_token
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_service_token)])
 
 
 class SandboxCreateRequest(BaseModel):
