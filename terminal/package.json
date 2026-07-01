@@ -1,0 +1,24 @@
+{
+  "name": "@continuum/terminal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Terminal-first interface for Continuum — a Claude Code-style interactive shell over the Continuum engine.",
+  "type": "module",
+  "bin": {
+    "continuum": "./bin/continuum.ts"
+  },
+  "scripts": {
+    "start": "tsx --env-file=.env bin/continuum.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "tsx": "^4.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^4.1.9"
+  }
+}
