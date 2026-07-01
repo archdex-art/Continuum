@@ -1,1 +1,49 @@
+# OS
 .DS_Store
+Thumbs.db
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.tsbuildinfo
+
+# Next.js
+client/.next/
+client/out/
+client/coverage/
+client/next-env.d.ts
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Env files (real secrets live only in local .env / .env.local)
+.env
+.env.local
+.env.*.local
+
+# Engine runtime artifacts — repos get cloned into numbered subdirectories
+# under here at scan time; the sandbox_manager module itself is real code.
+engine/workspaces/*/
+!engine/workspaces/__init__.py
+!engine/workspaces/sandbox_manager.py
+
+# Terminal state (session/history/config live outside the repo at ~/.continuum by default,
+# but ignore any local override directory too)
+terminal/.continuum/
+
+# Build output
+dist/
+build/

@@ -1,6 +1,8 @@
 .env
 venv/
-workspaces/
+workspaces/*/
+!workspaces/__init__.py
+!workspaces/sandbox_manager.py
 __pycache__/
 *.pyc
 .DS_Store

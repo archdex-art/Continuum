@@ -34,6 +34,42 @@ class DatabaseService:
                 return {"url": row["url"], "default_branch": row["defaultBranch"]}
             return None
 
+    async def list_repositories(self) -> list[dict]:
+        """
+        Return a lightweight summary of every known repository, newest first —
+        used to resolve a user-supplied name/URL to a canonical repository id
+        (e.g. from the terminal's /repo command) and to validate that an id
+        actually exists before a caller trusts it.
+        """
+        if not self.pool:
+            await self.connect()
+
+        async with self.pool.acquire() as connection:
+            rows = await connection.fetch(
+                '''
+                SELECT r.id, r.name, r."fullName", r.url,
+                       COALESCE(ri.status, 'pending') AS status
+                FROM "Repository" r
+                LEFT JOIN LATERAL (
+                    SELECT status FROM "RepositoryImport"
+                    WHERE "repositoryId" = r.id
+                    ORDER BY "createdAt" DESC
+                    LIMIT 1
+                ) ri ON true
+                ORDER BY r."createdAt" DESC
+                '''
+            )
+            return [
+                {
+                    "id": row["id"],
+                    "name": row["name"],
+                    "fullName": row["fullName"],
+                    "url": row["url"],
+                    "status": row["status"],
+                }
+                for row in rows
+            ]
+
     async def save_agent_results(self, repo_id: str, results: dict):
         """Persist agent analysis results and mark the import as completed."""
         if not self.pool:
