@@ -38,7 +38,31 @@ Modern engineering teams suffer from tool fatigue and scattered context. Continu
 
 You maintain complete control. Continuum provides the autonomous leverage.
 
+
 ---
+
+## Terminal Interface
+
+Continuum ships a terminal-first, Claude Code–style interface in [`terminal/`](terminal/). It provides a persistent, keyboard-driven session for chatting about a repository and running the analysis agents directly from the command line.
+
+```bash
+cd terminal && npm install
+export ENGINE_SERVICE_TOKEN=...   # same token the engine expects
+npm start
+```
+
+The terminal is a standalone module with no dependency on the web client or engine internals — it talks to the engine over authenticated HTTP. See [terminal/README.md](terminal/README.md) for full documentation.
+
+---
+
+## Documentation
+
+| Doc | Description |
+|---|---|
+| [client/README.md](client/README.md) | Next.js web app — setup, structure, scripts |
+| [terminal/README.md](terminal/README.md) | Terminal CLI — commands, config, architecture |
+| [docs/project-report.md](docs/project-report.md) | Engineering audit: architecture, ratings, technical debt, security review |
+| [docs/improvement-roadmap.md](docs/improvement-roadmap.md) | Product/engineering roadmap: improvements, innovative features, prioritized plan |
 
 <div align="center">
   <em>Continuum — Accelerating the future of software development.</em>
